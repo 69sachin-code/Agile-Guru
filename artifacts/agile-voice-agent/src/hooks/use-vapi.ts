@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Vapi from "@vapi-ai/web";
 import { useToast } from "@/hooks/use-toast";
+import { useSessionHistory } from "@/hooks/use-session-history";
 
 export type CallStatus = "idle" | "connecting" | "active" | "ending";
 export type TranscriptRole = "user" | "assistant";
@@ -17,7 +18,14 @@ export function useVapi() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([]);
   const vapiRef = useRef<Vapi | null>(null);
+  const sessionStartRef = useRef<number>(0);
+  const transcriptsRef = useRef<TranscriptEntry[]>([]);
   const { toast } = useToast();
+  const { saveSession } = useSessionHistory();
+
+  useEffect(() => {
+    transcriptsRef.current = transcripts;
+  }, [transcripts]);
 
   useEffect(() => {
     const publicKey = import.meta.env.VITE_VAPI_PUBLIC_KEY;
@@ -30,12 +38,16 @@ export function useVapi() {
     vapiRef.current = vapi;
 
     vapi.on("call-start", () => {
+      sessionStartRef.current = Date.now();
       setCallStatus("active");
     });
 
     vapi.on("call-end", () => {
+      const endTime = Date.now();
+      saveSession(sessionStartRef.current, endTime, transcriptsRef.current);
       setCallStatus("idle");
       setIsSpeaking(false);
+      setTranscripts([]);
     });
 
     vapi.on("speech-start", () => {
@@ -78,7 +90,7 @@ export function useVapi() {
         vapiRef.current = null;
       }
     };
-  }, [toast]);
+  }, [toast, saveSession]);
 
   const startCall = useCallback(async () => {
     const assistantId = import.meta.env.VITE_VAPI_ASSISTANT_ID;
@@ -102,6 +114,7 @@ export function useVapi() {
 
     try {
       setCallStatus("connecting");
+      setTranscripts([]);
       await vapiRef.current.start(assistantId);
     } catch (error) {
       console.error("Failed to start call:", error);

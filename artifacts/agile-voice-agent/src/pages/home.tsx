@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
 import { useVapi } from "@/hooks/use-vapi";
+import { useSessionHistory } from "@/hooks/use-session-history";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Mic, Square, Loader2, Volume2, User, Activity } from "lucide-react";
+import { Mic, Square, Loader2, Volume2, User, Activity, History } from "lucide-react";
+import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 
 export default function Home() {
   const { callStatus, isSpeaking, transcripts, startCall, stopCall } = useVapi();
+  const { sessions } = useSessionHistory();
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,6 +29,24 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-primary selection:text-primary-foreground">
+      <header className="container mx-auto px-4 pt-6 max-w-6xl flex justify-end">
+        <Link href="/history">
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="button-view-history"
+            className="gap-2 text-muted-foreground border-border hover:text-foreground hover:border-primary/40"
+          >
+            <History className="w-4 h-4" />
+            Session History
+            {sessions.length > 0 && (
+              <span className="ml-1 bg-primary text-primary-foreground text-xs rounded-full px-1.5 py-0.5 font-medium leading-none">
+                {sessions.length}
+              </span>
+            )}
+          </Button>
+        </Link>
+      </header>
       <main className="flex-1 container mx-auto px-4 py-8 md:py-12 flex flex-col md:flex-row gap-8 lg:gap-16 max-w-6xl">
         
         {/* Left Column: Visuals & Controls */}
