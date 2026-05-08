@@ -36,10 +36,34 @@ export default function Home() {
     }
   };
 
-  const currentUrl = window.location.href;
+  const appUrl = window.location.origin + "/";
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-primary selection:text-primary-foreground">
+
+      {/* Full-width iframe blocker banner */}
+      {inIframe && (
+        <div className="w-full bg-yellow-500 text-black px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg z-50">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            <div className="text-sm font-medium">
+              <span className="font-bold">Microphone is blocked in this preview.</span>
+              {" "}You must open the app in a new tab to use the voice agent.
+            </div>
+          </div>
+          <a
+            href={appUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="link-open-new-tab"
+            className="flex items-center gap-2 bg-black text-yellow-400 font-bold text-sm px-4 py-2 rounded-full hover:bg-gray-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            <ExternalLink className="w-4 h-4" />
+            Open in New Tab
+          </a>
+        </div>
+      )}
+
       <header className="container mx-auto px-4 pt-6 max-w-6xl flex justify-end">
         <Link href="/history">
           <Button
@@ -58,28 +82,6 @@ export default function Home() {
           </Button>
         </Link>
       </header>
-
-      {/* Iframe / microphone warning banner */}
-      {inIframe && (
-        <div className="container mx-auto px-4 max-w-6xl mt-4">
-          <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
-            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <span className="font-medium">Microphone access is blocked in this preview.</span>
-              {" "}To use the voice agent, open the app directly in your browser.{" "}
-              <a
-                href={currentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="link-open-new-tab"
-                className="inline-flex items-center gap-1 underline underline-offset-2 font-medium hover:text-yellow-300 transition-colors"
-              >
-                Open in new tab <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
 
       {micPermission === "denied" && !inIframe && (
         <div className="container mx-auto px-4 max-w-6xl mt-4">
@@ -142,7 +144,7 @@ export default function Home() {
             <Button
               size="lg"
               onClick={toggleCall}
-              disabled={callStatus === "connecting" || callStatus === "ending" || micPermission === "denied"}
+              disabled={inIframe || callStatus === "connecting" || callStatus === "ending" || micPermission === "denied"}
               data-testid="button-toggle-call"
               className={cn(
                 "w-full sm:w-auto min-w-48 h-16 rounded-full text-lg font-medium transition-all",
