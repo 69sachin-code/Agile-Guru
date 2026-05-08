@@ -26,3 +26,13 @@ externalPort = 8080
 [[ports]]
 localPort = 8081
 externalPort = 80
+
+[[ports]]
+localPort = 18357
+externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+VITE_VAPI_PUBLIC_KEY = "6279c668-45f0-4ec8-ac5b-c6f2d4120e70"
+VITE_VAPI_ASSISTANT_ID = "6bb1d935-7ee5-4240-adb0-03ab49382775"

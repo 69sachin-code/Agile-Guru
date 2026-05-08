@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Agile Voice Agent"
+version = "1.0.0"
+id = "artifacts/agile-voice-agent"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18357
+
+[services.development]
+run = "pnpm --filter @workspace/agile-voice-agent run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/agile-voice-agent", "run", "build" ]
+publicDir = "artifacts/agile-voice-agent/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18357"
+BASE_PATH = "/"
