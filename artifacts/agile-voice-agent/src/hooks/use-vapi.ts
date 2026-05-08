@@ -13,10 +13,21 @@ export interface TranscriptEntry {
   timestamp: number;
 }
 
+function extractErrorMessage(error: any): string {
+  if (!error) return "Unknown error";
+  if (typeof error === "string") return error;
+  if (error?.error?.message) return error.error.message;
+  if (error?.message) return error.message;
+  if (error?.error && typeof error.error === "string") return error.error;
+  if (error?.stage) return `Failed at stage: ${error.stage}`;
+  return JSON.stringify(error);
+}
+
 export function useVapi() {
   const [callStatus, setCallStatus] = useState<CallStatus>("idle");
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([]);
+  const [micPermission, setMicPermission] = useState<"unknown" | "granted" | "denied">("unknown");
   const vapiRef = useRef<Vapi | null>(null);
   const sessionStartRef = useRef<number>(0);
   const transcriptsRef = useRef<TranscriptEntry[]>([]);
@@ -77,9 +88,22 @@ export function useVapi() {
       console.error("VAPI Error:", error);
       setCallStatus("idle");
       setIsSpeaking(false);
+      const msg = extractErrorMessage(error);
       toast({
         title: "Connection Error",
-        description: "Could not connect to the coach. Please try again.",
+        description: msg.length < 120 ? msg : "Could not connect to the coach. Please try again.",
+        variant: "destructive",
+      });
+    });
+
+    vapi.on("call-start-failed", (event: any) => {
+      console.error("VAPI call-start-failed:", event);
+      setCallStatus("idle");
+      setIsSpeaking(false);
+      const msg = event?.error ?? `Failed at: ${event?.stage ?? "unknown stage"}`;
+      toast({
+        title: "Session Failed to Start",
+        description: msg.length < 120 ? msg : "Could not start the session. Check your microphone permissions and try again.",
         variant: "destructive",
       });
     });
@@ -92,12 +116,33 @@ export function useVapi() {
     };
   }, [toast, saveSession]);
 
+  const requestMicPermission = useCallback(async (): Promise<boolean> => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      setMicPermission("granted");
+      return true;
+    } catch (err: any) {
+      console.error("Microphone permission denied:", err);
+      setMicPermission("denied");
+      const isDenied = err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError";
+      toast({
+        title: "Microphone Access Required",
+        description: isDenied
+          ? "Microphone permission was denied. Please allow microphone access in your browser settings and try again."
+          : "Could not access your microphone. Please check that it is connected and not in use by another app.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  }, [toast]);
+
   const startCall = useCallback(async () => {
     const assistantId = import.meta.env.VITE_VAPI_ASSISTANT_ID;
     if (!assistantId) {
       toast({
         title: "Configuration Error",
-        description: "Assistant ID is missing in environment variables.",
+        description: "Assistant ID is missing.",
         variant: "destructive",
       });
       return;
@@ -106,26 +151,35 @@ export function useVapi() {
     if (!vapiRef.current) {
       toast({
         title: "Error",
-        description: "Vapi client not initialized.",
+        description: "Voice client not initialized. Please refresh the page.",
         variant: "destructive",
       });
       return;
     }
 
+    setCallStatus("connecting");
+
+    const hasMic = await requestMicPermission();
+    if (!hasMic) {
+      setCallStatus("idle");
+      return;
+    }
+
+    setTranscripts([]);
+
     try {
-      setCallStatus("connecting");
-      setTranscripts([]);
       await vapiRef.current.start(assistantId);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to start call:", error);
       setCallStatus("idle");
+      const msg = extractErrorMessage(error);
       toast({
-        title: "Failed to connect",
-        description: "There was an error connecting to the voice coach.",
+        title: "Failed to Connect",
+        description: msg.length < 120 ? msg : "There was an error connecting to the voice coach.",
         variant: "destructive",
       });
     }
-  }, [toast]);
+  }, [toast, requestMicPermission]);
 
   const stopCall = useCallback(async () => {
     if (vapiRef.current && callStatus !== "idle") {
@@ -145,6 +199,7 @@ export function useVapi() {
     callStatus,
     isSpeaking,
     transcripts,
+    micPermission,
     startCall,
     stopCall,
   };
