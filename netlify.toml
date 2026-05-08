@@ -1,0 +1,12 @@
+[build]
+  command = "pnpm --filter @workspace/agile-voice-agent run build:netlify"
+  publish = "artifacts/agile-voice-agent/dist/public"
+
+[build.environment]
+  NODE_VERSION = "20"
+  PNPM_VERSION = "9"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
